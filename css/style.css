@@ -323,7 +323,9 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .timerbar{height:8px;background:rgba(255,255,255,.25);border-radius:4px;overflow:hidden}
 .timerbar span{display:block;height:100%;background:#fff;width:100%}
 .mem input[type=text]{width:100%;font:16px var(--text);padding:14px;border-radius:10px;border:2px solid #fff;min-height:50px}
-.mem .btn{border-color:#fff}
+.mem .btn{border-color:#fff;background:#fff;color:var(--ink)}
+.mem .btn:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.mem .btn[disabled]{opacity:.75}
 .mem .btn.ghost{background:transparent;color:#fff}
 .notes{background:#fff6c2;color:var(--ink);border-radius:10px;padding:12px 14px;font:14px/1.5 var(--mono);max-width:360px}
 .err{background:#fff;color:var(--red);border-radius:10px;padding:12px 14px;font:600 15px/1.4 var(--mono)}
@@ -474,3 +476,5 @@ h1:focus{outline:none}
 .tour-b{display:flex;gap:8px;align-items:center}
 @media(max-width:760px){#tourBtn .lbl{display:none}}
 @media(max-width:440px){.top-in{gap:8px}.tbtn{padding:0 10px}}
+.how .hn{color:#fff}
+.oko .start.off{background:#4a0b16;color:#ffb3be}

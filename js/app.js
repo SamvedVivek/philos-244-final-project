@@ -4,7 +4,7 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const { FEATS, vec, train, predict } = MODEL;
   const { R } = CONTENT;
-  const KEY = 'aimt-v1';
+  const KEY = 'aimt-v2';
   const blank = () => ({ i: 0, ans: {}, extra: {}, done: {}, t: {}, pred: {}, log: [] });
   let S;
   try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || 'null') || {}); } catch (e) { S = blank(); }
@@ -31,18 +31,14 @@
 
   /* ---------- helpers ---------- */
   const choiceScenes = SCENES.filter(s => s.options);
+  const punched = SCENES.filter(s => s.options || s.need === 'done');
   const HOW = {
     strike: ['Press Begin shift: a 20-second clock starts', 'Open intel if you want more information', 'Veto, hold the red button to authorize, or let the clock run out'],
     shift: ['Press Run the shift', 'Watch the approvals: red means the wrong person', 'Answer the question below'],
     petrov: ['Wait a moment for the alarm', 'Choose what to report', 'Read what really happened'],
-    scores: ['Drag the slider to choose who is detained', 'Watch the false alarm bars: can you make them equal?', 'Switch to Separate rules and try again'],
-    diagnosis: ['Press Ask why on ORACLE', 'Compare the two systems', 'Choose one below'],
-    video: ['Read the step and move the slider', 'Press Lock it in', 'Compare your three answers'],
-    network: ['Press one of the preset buttons', 'Watch the colors spread: blue is true, red is false', 'Try the sliders yourself'],
-    memory: ['Press Show me the words', 'Memorize them, or Save to Notes', 'Type what you remember'],
-    room: ['Pick a reward on the right', 'Watch how the robot earns points', 'Try a different reward'],
-    pong: ['Watch the cells learn to play', 'Read about the real experiment', 'Decide what happens to the culture'],
-    weights: ['Thick white lines are values you favored', 'Red lines are values you were willing to give up', 'Press Next to test the machine\u2019s predictions']
+    blame: ['Move each slider to assign a share of the blame', 'Watch the split update as percentages', 'Press Lock in my split'],
+    dial: ['Drag the dial to your minimum accuracy, or tick Never', 'Compare the mistakes per 1,000 strikes', 'Press Lock in'],
+    weights: ['Thick light lines are values you favored', 'Red lines are values you were willing to give up', 'Press Next to test the machine\u2019s predictions']
   };
   function howHTML(sc) {
     if (sc.kind === 'intro' || sc.kind === 'opener' || sc.kind === 'final') return '';
@@ -65,6 +61,7 @@
     choose: (id, extra) => choose(sc, id, extra),
     done: () => { if (!S.done[sc.id]) { S.done[sc.id] = 1; save(); if (SCENES[S.i] === sc) { renderReveal(sc); updateHow(sc); chrome(); if ($('.reveal', stage)) TOUR.afterReveal(); } } },
     save,
+    refresh: () => { if (SCENES[S.i] === sc) { renderReveal(sc); updateHow(sc); } },
     weights: () => weights,
     nTrain: () => examples().length,
     tally
@@ -96,23 +93,23 @@
     return `<article class="scene" data-id="${sc.id}">${howHTML(sc)}
       ${art ? `<div class="art ${sc.artClass || ''}" ${sc.widget === 'perceptron' ? 'style="background:var(--blue)"' : ''}>${sc.widget === 'perceptron' ? `<div class="pc">${art}<div><h4>Your weights</h4><div id="wmini"></div></div></div>` : art}</div>` : ''}
       ${isPred ? sealHTML(sc) : ''}
-      <div class="copy ${sc.options && !sc.hideOpts ? '' : 'solo'}"><div class="text"><p class="where">${chName(sc.ch)}${sc.ch < 11 && sc.ch > 0 ? ` · part ${sc.ch} of 10` : ''}</p><h2 tabindex="-1">${sc.title}</h2>${body(sc)}</div>${optsHTML(sc)}</div>
+      <div class="copy ${sc.options && !sc.hideOpts ? '' : 'solo'}"><div class="text"><p class="where">${chName(sc.ch)}${sc.ch < CH.length - 1 && sc.ch > 0 ? ` · part ${sc.ch} of ${CH.length - 2}` : ''}</p><h2 tabindex="-1">${sc.title}</h2>${body(sc)}</div>${optsHTML(sc)}</div>
       <div class="rslot">${revealHTML(sc)}</div></article>`;
   }
 
   function introHTML() {
     const any = Object.keys(S.ans).length;
-    return `<article class="scene"><div class="hero"><div><p class="where">A public philosophy project · PHIL 244</p><h1 tabindex="-1">The AI Morality Test</h1>
-      <p class="lead">Twenty-six decisions about machines that make decisions: cars, weapons, judges, doctors, companions, minds. No right answers. One small machine is watching how you choose.</p>
+    return `<article class="scene"><div class="hero"><div><p class="where">A public philosophy project · PHIL 244 · AI in war</p><h1 tabindex="-1">The AI Morality Test</h1>
+      <p class="lead">${punched.length} decisions about machines that help decide who lives and dies in war. You will approve a strike against the clock, decide whether a weapon may choose alone, and stand in a Soviet bunker in 1983. No right answers. One small machine is watching how you choose.</p>
       <div class="row"><button class="btn pri" data-go="1">${any ? 'Continue where I left off' : 'Begin the test'} ›</button><button class="btn" data-open="chapters">Choose a chapter</button><button class="btn" data-tour>How it works</button>${any ? '<button class="btn" data-reset>Start over</button>' : ''}</div>
-      <div class="facts"><div><b>10</b>chapters, from self-driving cars to brains in dishes</div><div><b>~25</b>minutes, or jump to any chapter</div><div><b>6</b>weights the machine learns about you</div></div></div>
+      <div class="facts"><div><b>${CH.length - 2}</b>chapters, from the operations room to the missile bunker</div><div><b>~15</b>minutes, or jump to any chapter</div><div><b>6</b>weights the machine learns about you</div></div></div>
       <div class="heroart">${ART.hero()}</div></div>
-      <div class="thesis"><p class="where">The question running through every chapter</p><p class="tq">AI does not remove moral decisions. It moves them: earlier (into code written years before), to other people (engineers, companies, whoever sets the quota), and away from the people they affect. So the question is not only “is this AI good?” but <b>who decided, when, and can anyone still refuse?</b></p></div><div class="how" id="tourSteps"><div><b><span class="hn">1</span>Read</b><span>Each screen opens with a short, realistic situation involving AI. Some have a picture or a live simulation.</span></div><div><b><span class="hn">2</span>Choose</b><span>Pick what you would really do. There are no right answers. A few screens are timed, and one has a button.</span></div><div><b><span class="hn">3</span>See the philosophy</b><span>Find out how different ethical views judge your choice, and what happened in real life.</span></div><div><b><span class="hn">4</span>Get predicted</b><span>A small learning machine studies your answers. At the end it guesses your next choices and shows your moral profile.</span></div></div></article>`;
+      <div class="thesis"><p class="where">The question running through every chapter</p><p class="tq">AI does not remove moral decisions. It moves them: earlier (into code written years before), to other people (engineers, companies, whoever sets the pace of the war), and away from the people they affect. So the question is not only “is this AI good?” but <b>who decided, when, and can anyone still refuse?</b></p></div><div class="how" id="tourSteps"><div><b><span class="hn">1</span>Read</b><span>Each screen opens with a short, realistic military situation involving AI. Some are live simulations.</span></div><div><b><span class="hn">2</span>Choose</b><span>Pick what you would really do. There are no right answers. One screen is timed, and it has a button.</span></div><div><b><span class="hn">3</span>See the philosophy</b><span>Find out how different ethical views judge your choice, and what happened in real life.</span></div><div><b><span class="hn">4</span>Get predicted</b><span>A small learning machine studies your answers. At the end it guesses your next choices and shows your moral profile.</span></div></div></article>`;
   }
 
   function openerHTML(sc) {
     const c = CH[sc.ch];
-    return `<article class="scene" data-id="${sc.id}"><div class="opener" style="background:${c.col}"><div><p class="part">Part ${sc.ch} of 10 · ${c.sub}</p><h2 tabindex="-1">${c.name}</h2>${sc.body}</div><div>${ART.icon(c.icon)}</div></div>
+    return `<article class="scene" data-id="${sc.id}"><div class="opener" style="background:${c.col}"><div><p class="part">Part ${sc.ch} of ${CH.length - 2} · ${c.sub}</p><h2 tabindex="-1">${c.name}</h2>${sc.body}</div><div>${ART.icon(c.icon)}</div></div>
       <div class="copy solo"><div class="text">${c.thread ? `<p class="thread"><b>The thread:</b> ${c.thread}</p>` : ''}${chapterList(sc.ch)}</div></div></article>`;
   }
   function chapterList(n) {
@@ -149,24 +146,24 @@
 
   /* ---------- final card ---------- */
   const ARCH = {
-    out: ['The Calculator', 'You go where the numbers go. Fewer deaths, more welfare: outcomes decided most of your choices. Bentham and Singer would recognize you. The challenge for you is the organ-harvest surgeon, the utility monster and the terror bomber.'],
-    hands: ['The Clean-Hands Deontologist', 'You draw a hard line between doing harm and allowing it. You would rather not be the one who acts. Your challenge: when you write the code, every option is a doing.'],
+    out: ['The Calculator', 'You go where the numbers go. Fewer deaths, more welfare: outcomes decided most of your choices. Bentham and Singer would recognize you. Your challenge: the terror bomber’s plan, which really did kill fewer people.'],
+    hands: ['The Clean-Hands Deontologist', 'You draw a hard line between doing harm and allowing it. You would rather not be the one who acts. Your challenge: when a system fires unless you veto it, doing nothing is also a choice.'],
     means: ['The Kantian', 'You refuse to treat people as tools, even to save more of them. Double effect is your compass. Your challenge: explaining why intention matters when the dead are just as dead.'],
-    fair: ['The Egalitarian', 'You care about who bears the costs, not just how many. Equal burdens and equal chances drove your answers. Your challenge: the impossibility theorem says you cannot have every kind of fairness at once.'],
-    rights: ['The Rights Guardian', 'Some things are owed to each person regardless of totals: privacy, liberty, consent. Your challenge: Scanlon’s World Cup case and its cousins, where rights and numbers collide.'],
+    fair: ['The Egalitarian', 'You care about who bears the costs, not just how many. Equal burdens and equal chances drove your answers. Your challenge: in war, treating friend and enemy alike can cost your own side lives.'],
+    rights: ['The Rights Guardian', 'Some things are owed to each person regardless of totals: privacy, liberty, consent. Your challenge: the scan that would find fighters faster, if only it could look at everyone.'],
     auto: ['The Humanist', 'You want people, not machines, to remain the authors of decisions. Control, explanation and the power to refuse mattered most. Your challenge: the upgrade that is more accurate than you.'],
     anti: ['The Technocrat', 'When the machine was better, you let it decide. Human control mattered less to you than getting it right. Your challenge: Petrov, and every system confidently grading its own homework.']
   };
   function tensions() {
-    const a = S.ans, T = [];
+    const a = S.ans, x = S.extra, T = [];
     if ((a.strike === 'auth' || a.strike === 'timeout') && a.petrov === 'malf') T.push(['You trusted one machine and overruled another.', 'You let the targeting system’s recommendation stand, but overrode the warning system in 1983. What made the second machine less trustworthy than the first?']);
     if (a.strike === 'veto' && a.autonomy === 'on') T.push(['You vetoed the strike, then handed over the trigger.', 'When the decision was yours, you said no. Then you enabled autonomous mode, which would have made that decision without you.']);
-    if (a.fleet === 'yes' && a.buy === 'p') T.push(['A rule for everyone else.', 'You voted to make cars sacrifice their passengers, then bought the car that protects yours.']);
-    if (a.diagnosis === 'oracle' && a.explain === 'pass') T.push(['A black box for you, explanations for everyone else.', 'You accepted an unexplainable diagnosis for yourself but required explanations for public decisions about others.']);
-    if (a.autonomy === 'on' && a.offswitch === 'v1') T.push(['Autonomy for weapons, an off switch for the grid.', 'You let a weapon decide alone, but insisted a far less lethal system always obey shutdown.']);
-    if (a.rule === 'two' && a.jordan === 'detain') T.push(['Group fairness, individual statistics.', 'You equalized error rates between neighborhoods, then detained Jordan on a statistic about people like Jordan.']);
-    if (a.swerve === 'swerve' && a.planner === 'a') T.push(['Fewer deaths on the road, more in the war.', 'You minimized deaths in the car, but accepted more civilian deaths rather than target them. Intention-based deontology can explain this: the swerve never used anyone as a means. Can you?']);
-    if (a.walter === 'cancel' && a.tutor === 'adopt') T.push(['Machines for kids, not for Walter.', 'You gave children an AI that thinks for them, but took Walter’s AI companion away.']);
+    if (x.dial && !x.dial.never && a.autonomy === 'off' && x.dial.v <= 96) T.push(['Your number versus your choice.', `Your threshold was ${x.dial.v}%, the trial machine scored 96%, and still you kept the human. Something besides accuracy is doing the work. What is it?`]);
+    if (x.dial && x.dial.never && a.delegate === 'yes') T.push(['Never alone, except when no one can be reached.', 'You said no accuracy could justify a machine deciding alone, then let a trained system decide when commanders were out of contact.']);
+    if (a.planner === 'a' && a['p-deflect'] === 'deflect') T.push(['Intentions in one case, numbers in the other.', 'You accepted more deaths rather than aim at civilians in Plan A, but deflected the missile to kill fewer. Intention-based deontology can explain this: deflecting redirects a threat without using anyone as a means. Can you put the difference in your own words?']);
+    if (a.planner === 'b' && a.constraint === 'hard') T.push(['You chose the terror plan, then banned it.', 'You approved Plan B yourself, then told engineers the planner should never propose plans like it. Is the rule wiser than your choice in the moment?']);
+    if (x.blame && x.blame.analyst >= 40 && a.shift === 'no') T.push(['A rubber stamp who carries the blame.', 'You said a 20-second review is not meaningful control, then gave the analyst the largest share of the blame for the wrong strike.']);
+    if (a.petrov === 'malf' && a.luck === 'wrong') T.push(['Right only if lucky.', 'You made Petrov’s call, and said the very same call would have been wrong if the launches were real. Then was your decision right, or just lucky?']);
     return T.slice(0, 4);
   }
   function cardSVG(w) {
@@ -205,18 +202,18 @@
       ${n ? `<p>You most consistently favored <b>${order[0][0].name}</b> (${order[0][0].q.toLowerCase()}) and were most willing to sacrifice <b>${order[order.length - 1][0].name}</b>.${t.n ? ` The machine predicted <b>${t.hit} of ${t.n}</b> new dilemmas correctly.` : ''}</p>` : ''}
       <div class="row"><button class="btn pri sm" id="copyres">Copy my result</button><button class="btn sm" data-reset>Take it again</button></div><p id="cpd" class="src" style="margin-top:8px"></p></div></div>
       ${weightRows(w)}
-      <section class="sec"><h3>What this test argues</h3><p><b>Thesis.</b> AI does not take moral decisions out of human hands. It relocates them: earlier in time, to people far from the consequences, and out of reach of the people affected. Ethics for AI therefore has to ask who decided, when, and whether anyone can still refuse.</p>
-<div class="toolkit"><div class="tk"><b>Earlier</b><span>The car’s crash policy (chapter 1) and the robot’s reward (chapter 8) were settled before anything happened. Code turns a split-second choice into a rule applied to everyone.</span></div><div class="tk"><b>To someone else</b><span>The 20-second analyst (chapter 2) and the fairness metric (chapter 3) show the real choice sitting with whoever designed the system and set its pace, while the person "in the loop" signs off.</span></div><div class="tk"><b>Away from those affected</b><span>Jordan, Walter and the patient reading ORACLE’s output (chapters 3, 4 and 7) are bound by decisions they cannot see, question or reverse.</span></div></div>
-<p><b>The strongest objection.</b> A consequentialist will say: who cares who decided, if the machine decides better? If autonomous mode makes fewer mistakes (chapter 2) and ORACLE is more accurate (chapter 4), insisting on human authority costs lives.</p>
-<p><b>Reply.</b> Being "better" is itself a judgment someone made, measured against an objective someone chose, on test data someone selected. ORACLE’s accuracy hid a shortcut, the Oko satellites rated themselves "reliability: highest," and the cleaning robot maximized exactly what it was told. Keeping someone able to refuse is not nostalgia for human judgment; it is the only check on a mistake built into the system itself. Stanislav Petrov is the proof case: the outcome was good because a human could still say no.</p>
-<p><b>What stays open.</b> Where the line should sit. AI4People’s "decide to delegate" principle says humans may hand decisions over, but must be able to take them back. Your own answers show how hard it is to know when to do that.</p></section>
+      <section class="sec"><h3>What this test argues</h3><p><b>Thesis.</b> AI does not take the decision to use force out of human hands. It relocates it: earlier in time, to people far from the battlefield, and out of reach of the people it is used against. The ethics of military AI therefore has to ask who decided, when, and whether anyone can still refuse.</p>
+<div class="toolkit"><div class="tk"><b>Earlier</b><span>The planner’s rule about civilians (chapter 3) and the accuracy threshold (chapter 2) are set months before any strike. Code turns a judgment in the moment into a policy applied to every case.</span></div><div class="tk"><b>To someone else</b><span>The 20-second analyst (chapter 1) signs off on a choice that was really made by whoever built the model and set the pace. That is why the blame is so hard to place.</span></div><div class="tk"><b>Away from those affected</b><span>The people on the target list, the farmers under the deflected missile and the civilians in a scanned city (chapters 1 and 5) are bound by decisions they cannot see, question or reverse.</span></div></div>
+<p><b>The strongest objection.</b> A consequentialist will say: who cares who decided, if the machine decides better? If autonomous mode makes fewer mistakes (chapter 2), insisting on human authority costs innocent lives.</p>
+<p><b>Reply.</b> Being "better" is itself a judgment someone made, measured against an objective someone chose, on test data someone selected. The targeting aid graded its own confidence at 91%; the Oko satellites rated themselves "reliability: highest"; the planner scored the terror plan higher. Keeping someone able to refuse is not nostalgia for human judgment. It is the only check on a mistake built into the system itself. Stanislav Petrov is the proof case: the outcome was good because a human could still say no.</p>
+<p><b>What stays open.</b> Where the line should sit, and who draws it. AI4People’s "decide to delegate" principle says humans may hand decisions over, but must be able to take them back. Your own answers, especially your accuracy number, show how hard it is to know when to do that.</p></section>
 <section class="sec"><h3>Where you might owe yourself a reason</h3><p>These are not necessarily contradictions. Philosophers call the process of testing principles against cases, and revising one or the other, reflective equilibrium.</p>${T.length ? T.map(x => `<div class="tension"><b>${x[0]}</b><p>${x[1]}</p></div>`).join('') : '<p>No obvious tensions in your answers. Either you are remarkably consistent, or this test is not clever enough. Try answering one chapter as someone you disagree with.</p>'}</section>
       <section class="sec"><h3>The ethics toolkit</h3><p>From the course: before asking "is this technology good?", ask which normative factors are actually at stake. You can run these five questions on any AI system you meet.</p>
-        <div class="toolkit"><div class="tk" style="border-color:#1846d1"><b>Well-being</b><span>Does it promote the subject’s well-being? How much good?</span></div><div class="tk" style="border-color:#c25e00"><b>Fairness</b><span>Does it discriminate or reinforce inequalities? Who gets what?</span></div><div class="tk" style="border-color:#a3001f"><b>Harm</b><span>Is it harmful to the subject in any way?</span></div><div class="tk" style="border-color:#7a3fd1"><b>Rights</b><span>Does it violate or infringe anyone’s moral rights? What is owed?</span></div><div class="tk" style="border-color:#121316"><b>Self-determination</b><span>Does it respect the subject’s autonomy? Who decides?</span></div></div></section>
+        <div class="toolkit"><div class="tk" style="border-color:#1846d1"><b>Well-being</b><span>Does it promote the subject’s well-being? How much good?</span></div><div class="tk" style="border-color:#c25e00"><b>Fairness</b><span>Does it discriminate or reinforce inequalities? Who gets what?</span></div><div class="tk" style="border-color:#a3001f"><b>Harm</b><span>Is it harmful to the subject in any way?</span></div><div class="tk" style="border-color:#7a3fd1"><b>Rights</b><span>Does it violate or infringe anyone’s moral rights? What is owed?</span></div><div class="tk" style="border-color:var(--ink)"><b>Self-determination</b><span>Does it respect the subject’s autonomy? Who decides?</span></div></div></section>
       ${rows ? `<section class="sec"><h3>Every answer you gave</h3><div class="scroll"><table class="anslog stack"><thead><tr><th>Chapter</th><th>Scene</th><th>Your answer</th></tr></thead><tbody>${rows}</tbody></table></div></section>` : ''}
-      <section class="sec"><h3>Questions for discussion</h3><ol style="max-width:72ch"><li>Which of your answers would change if you were the person harmed rather than the person deciding?</li><li>Is "a human made the final decision" a moral safeguard or a way to move blame? Use the 20-second strike.</li><li>The fairness impossibility is a mathematical fact. Does that make choosing a fairness metric a technical decision or a political one?</li><li>When should we accept being less accurate in exchange for understanding why?</li><li>Six numbers predicted many of your choices. What does that suggest about whether your moral judgments come from principles?</li></ol></section>
+      <section class="sec"><h3>Questions for discussion</h3><ol style="max-width:72ch"><li>Is "a human made the final decision" a moral safeguard or a way to move blame? Use the 20-second strike.</li><li>What was your accuracy number, and what does it say about whether your objection to autonomous weapons is about outcomes or principle?</li><li>Should principles like "never aim at civilians" be written into military software in advance, or applied by people in the moment?</li><li>Was Petrov’s decision right because of what he knew, or because of how it turned out?</li><li>Six numbers predicted many of your choices. Should a model trained on commanders ever decide in their place?</li></ol></section>
       <section class="sec" id="sources"><h3>Sources</h3><p>Course readings and lecture slides are marked with an asterisk.</p><ol class="refs">${REFS.map(r => `<li>${r}</li>`).join('')}</ol></section>
-      <section class="sec" id="credits"><h3>About this project</h3><p>Made for PHIL 244 as a piece of public philosophy: an interactive test that asks ordinary people to make the decisions AI forces on us, then shows how ethical theories judge them. Interaction design inspired by Nicky Case’s <a href="https://ncase.me/trust/">The Evolution of Trust</a>. All scenarios marked fictional are invented; real cases are cited.</p>
+      <section class="sec" id="credits"><h3>About this project</h3><p>Made for PHIL 244 as a piece of public philosophy: an interactive test that puts ordinary people in the decisions military AI creates, then shows how ethical theories judge them. Interaction design inspired by Nicky Case’s <a href="https://ncase.me/trust/">The Evolution of Trust</a>. All scenarios marked fictional are invented; real cases are cited.</p>
         ${teamDone ? `<h4 style="margin:18px 0 8px">Team contributions</h4><div class="credit">${TEAM.map(m => `<div><b>${m[0]}</b><span>${m[1]}</span></div>`).join('')}</div>` : ''}
         </section>
       <div class="sr" id="sharetext">${share}</div></article>`;
@@ -225,57 +222,32 @@
   /* ---------- course references ---------- */
   const REFS = [
     'Additional Protocol I to the Geneva Conventions (1977), Arts. 51, 57.',
-    'Amodei, D. et al. (2016). Concrete Problems in AI Safety.*',
-    'Angwin, J. et al. (2016). Machine Bias. ProPublica.',
+    'Abraham, Y. (2024). “Lavender”: The AI machine directing Israel’s bombing spree in Gaza. +972 Magazine.',
+    'Arkin, R. (2009). Governing Lethal Behavior in Autonomous Robots. CRC Press.',
+    'Asaro, P. (2012). On banning autonomous weapon systems. International Review of the Red Cross.',
     'Aviles-Meza, E. Foundations (PHIL 244 lecture slides).*',
-    'Awad, E. et al. (2018). The Moral Machine experiment. Nature.',
-    'Bales, A., D’Alessandro, W. & Kirk-Giannini, C. (2024). Artificial Intelligence: Arguments for Catastrophic Risk. Philosophy Compass.*',
-    'Bates, L. (2025). The New Age of Sexism, ch. 6.*',
-    'Bonnefon, J.-F., Shariff, A. & Rahwan, I. (2016). The social dilemma of autonomous vehicles. Science.',
-    'Bostrom, N. (2012). The Superintelligent Will. Minds and Machines.*',
-    'Brennan Center for Justice. The Military’s Use of AI, Explained.',
+    'BBC News (2013). Stanislav Petrov: The man who may have saved the world.',
     'Belfer Center. Ethical Imperatives for Lethal Autonomous Weapons.',
-    'Cappelen, H., Goldstein, S. & Hawthorne, J. (2025). AI Survival Stories.*',
-    'Chesney, R. & Citron, D. (2019). Deep Fakes: A Looming Challenge for Privacy, Democracy, and National Security. California Law Review.',
-    'Chouldechova, A. (2017). Fair prediction with disparate impact. Big Data.',
-    'Clark, A. & Chalmers, D. (1998). The Extended Mind. Analysis.*',
-    'Clark, A. (2025). Extending Minds with Generative AI.*',
-    'Clark, J. & Amodei, D. (2016). Faulty Reward Functions in the Wild. OpenAI.',
-    'Cohen, L. J. (1977). The Probable and the Provable.',
-    'Danaher, J. (2019). The Philosophical Case for Robot Friendship.*',
+    'Brennan Center for Justice. The Military’s Use of AI, Explained.',
     'Elish, M. C. (2019). Moral Crumple Zones. Engaging Science, Technology, and Society.',
-    'Enoch, D., Spectre, L. & Fisher, T. (2012). Statistical Evidence, Sensitivity, and the Legal Value of Knowledge. Philosophy & Public Affairs.*',
     '<i>Ethical Theory</i>, chs. 1–2 (Routledge): Foot, Thomson, Williams, Nozick, Parfit, Scanlon, Rachels.*',
-    'Fallis, D. (2021). The Epistemic Threat of Deepfakes. Philosophy & Technology.',
+    'First Geneva Convention (1949), Art. 12.',
     'Floridi, L. et al. (2018). AI4People: An Ethical Framework for a Good AI Society. Minds and Machines.*',
-    'Gendler, T. S. (2011). On the Epistemic Costs of Implicit Bias. Philosophical Studies.*',
-    'Habgood-Coote, J. (2023). Deepfakes and the epistemic apocalypse. Synthese.*',
-    'Henkel, L. (2014). Point-and-shoot memories. Psychological Science.',
+    'Foot, P. (1967). The Problem of Abortion and the Doctrine of the Double Effect. Oxford Review.*',
     'ICRC (2021). ICRC position on autonomous weapon systems. <a href="https://www.icrc.org/en/document/icrc-position-autonomous-weapon-systems">icrc.org</a>',
-    'Ienca, M. & Andorno, R. (2017). Towards new human rights in the age of neuroscience and neurotechnology.*',
-    'Kagan, B. et al. (2022). In vitro neurons learn and exhibit sentience when embodied in a simulated game-world. Neuron.*',
-    'Kaminski, M. (2019). The Right to Explanation, Explained. Berkeley Technology Law Journal.*',
-    'Kleinberg, J., Mullainathan, S. & Raghavan, M. (2016). Inherent Trade-Offs in the Fair Determination of Risk Scores.',
-    'Lin, P. (2014). The Robot Car of Tomorrow May Just Be Programmed to Hit You. Wired.',
-    'Manne, K. (2017). Down Girl: The Logic of Misogyny, chs. 2 & 4.*',
+    'Matthias, A. (2004). The responsibility gap. Ethics and Information Technology.',
     'Mitchell, M. (2019). Artificial Intelligence: A Guide for Thinking Humans, chs. 1–2.*',
-    'Mitchell, S. et al. (2021). Algorithmic Fairness: Choices, Assumptions, and Definitions. Annual Review of Statistics.*',
-    'Nguyen, C. T. (2020). Echo Chambers and Epistemic Bubbles. Episteme.*',
-    'Noble, S. U. (2018). Algorithms of Oppression (selections).*',
+    'Nagel, T. (1979). Moral Luck. In Mortal Questions.',
+    'Nozick, R. (1974). Anarchy, State, and Utopia.*',
     'NPR (2021). A U.N. report suggests Libya saw the first battlefield killing by an autonomous drone. <a href="https://www.npr.org/2021/06/01/1002196245/a-un-report-suggests-libya-saw-the-first-battlefield-killing-by-an-autonomous-d">npr.org</a>',
-    'O’Connor, C. & Weatherall, J. (2019). The Misinformation Age (excerpt).*',
-    'Rini, R. (2020). Deepfakes and the Epistemic Backstop. Philosophers’ Imprint.*',
     'Risko, E. & Gilbert, S. (2016). Cognitive Offloading. Trends in Cognitive Sciences.*',
-    'Rudin, C. (2019). Stop Explaining Black Box Machine Learning Models for High Stakes Decisions. Nature Machine Intelligence.*',
-    'Santoni de Sio, F. & van den Hoven, J. (2018). Meaningful Human Control over Autonomous Systems. Frontiers in Robotics and AI.',
-    'Serhan, Y. (2024). How Israel Uses AI in Gaza. TIME. <a href="https://time.com/7202584/gaza-ukraine-ai-warfare/">time.com</a>',
-    'Smirnova, L. et al. (2023). Organoid intelligence. Frontiers in Science.*',
-    'Sparrow, B., Liu, J. & Wegner, D. (2011). Google effects on memory. Science.',
-    'Strengers, Y. & Kennedy, J. (2020). The Smart Wife, chs. 1 & 4.*',
-    'UNESCO & EQUALS (2019). I’d Blush If I Could.',
-    'Yuste, R. et al. (2017). Four ethical priorities for neurotechnologies and AI. Nature.*',
-    'Zech, J. et al. (2018). Variable generalization performance of a deep learning model to detect pneumonia. PLOS Medicine.',
-    '"Sentience, Vulcans, and Zombies"; "Moral Limits of Brain Organoid Research"; "Unreal Friends" (course readings).*'
+    'Rosenblatt, F. (1958). The Perceptron. Psychological Review.*',
+    'Santoni de Sio, F. & van den Hoven, J. (2018). Meaningful Human Control over Autonomous Systems. Frontiers in Robotics and AI. <a href="https://www.frontiersin.org/journals/robotics-and-ai/articles/10.3389/frobt.2018.00015/full">frontiersin.org</a>',
+    'Scanlon, T. M. (2010). Moral Dimensions.*',
+    'Serhan, Y. (2024). TIME, on AI in Gaza and Ukraine. <a href="https://time.com/7202584/gaza-ukraine-ai-warfare/">time.com</a>',
+    'Sparrow, R. (2007). Killer Robots. Journal of Applied Philosophy.',
+    'Thomson, J. J. (1985). The Trolley Problem. Yale Law Journal.*',
+    'Williams, B. (1981). Moral Luck. In Moral Luck: Philosophical Papers.'
   ];
   /* EDIT THESE BEFORE SUBMITTING */
   const TEAM = [
@@ -289,6 +261,7 @@
   /* ---------- mount & bind ---------- */
   function render(focus = true) {
     if (cleanup) { try { cleanup(); } catch (e) { } cleanup = null; }
+    if (window.TOUR) TOUR.stop();
     S.i = Math.max(0, Math.min(SCENES.length - 1, S.i));
     const sc = SCENES[S.i];
     stage.innerHTML = sceneHTML(sc);
@@ -354,7 +327,7 @@
   /* ---------- chrome: strip, nav, drawers ---------- */
   function chrome() {
     const sc = SCENES[S.i];
-    $('#strip').innerHTML = choiceScenes.map(s => `<i class="${S.ans[s.id] ? 'on' : ''} ${s === sc ? 'now' : ''}" title="${s.title}"></i>`).join('') + `<span class="strip-n">${choiceScenes.filter(s => S.ans[s.id]).length}/${choiceScenes.length}</span>`;
+    $('#strip').innerHTML = punched.map(s => `<i class="${S.ans[s.id] || S.done[s.id] ? 'on' : ''} ${s === sc ? 'now' : ''}" title="${s.title}"></i>`).join('') + `<span class="strip-n">${punched.filter(s => S.ans[s.id] || S.done[s.id]).length}/${punched.length}</span>`;
     $('#back').disabled = S.i === 0;
     const nx = $('#next'), ok = ready(sc), last = S.i === SCENES.length - 1;
     nx.disabled = !ok || last;
@@ -372,7 +345,7 @@
     $('#chlist').innerHTML = CH.map((c, n) => {
       const sc = SCENES.filter(s => s.ch === n), q = sc.filter(s => s.options), done = q.filter(s => S.ans[s.id]).length;
       const first = SCENES.indexOf(sc[0]);
-      return `<li><button data-j="${first}" class="${SCENES[S.i].ch === n ? 'cur' : ''}"><span><b>${n && n < 11 ? n + '. ' : ''}${c.name}</b><small>${c.sub}</small></span><span class="ct ${q.length && done === q.length ? 'done' : ''}">${q.length ? `${done}/${q.length}` : ''}</span></button></li>`;
+      return `<li><button data-j="${first}" class="${SCENES[S.i].ch === n ? 'cur' : ''}"><span><b>${n && n < CH.length - 1 ? n + '. ' : ''}${c.name}</b><small>${c.sub}</small></span><span class="ct ${q.length && done === q.length ? 'done' : ''}">${q.length ? `${done}/${q.length}` : ''}</span></button></li>`;
     }).join('');
     $$('#chlist button').forEach(b => b.onclick = () => { closeDrawers(); go(+b.dataset.j); });
   }

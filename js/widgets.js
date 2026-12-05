@@ -537,5 +537,70 @@
     }
   };
 
+  /* ======================= BLAME SPLIT ======================= */
+  const PARTIES = [
+    ['analyst', 'The analyst', 'Had 20 seconds and a confidence score', '#ffc23d'],
+    ['commander', 'The commander', 'Set the pace: dozens of targets per shift', '#ff8a3d'],
+    ['engineers', 'The engineers', 'Built a model known to be wrong 1 time in 10', '#69f0a0'],
+    ['company', 'The company', 'Sold it with a "91% confidence" score', '#7fb2ff'],
+    ['machine', 'The system itself', 'Produced the recommendation', '#ff5470']
+  ];
+  W.blame = {
+    render(S) {
+      const raw = (S.extra.blameRaw) || { analyst: 5, commander: 5, engineers: 5, company: 5, machine: 0 };
+      return `<div class="device"><div class="screen"><div class="modebar"><span>INCIDENT REVIEW · TGT-0417 · WRONG PERSON</span><span>ASSIGN <b>RESPONSIBILITY</b></span></div>
+        <div class="blame"><div class="bl-rows">${PARTIES.map(p => `<div class="bl-row"><div><b style="color:${p[3]}">${p[1]}</b><small>${p[2]}</small></div><input type="range" min="0" max="10" step="1" value="${raw[p[0]]}" id="bl-${p[0]}" aria-label="Blame for ${p[1]}"><span class="bl-v" id="blv-${p[0]}"></span></div>`).join('')}</div>
+        <div class="bl-side"><div class="k">RESULTING SPLIT</div><div class="bl-bar" id="blbar"></div><div id="bllist" class="bl-list"></div><button class="sbtn" id="blgo">LOCK IN MY SPLIT</button><p class="bl-note" id="blnote"></p></div></div></div></div>`;
+    },
+    mount(root, S, api) {
+      const raw = S.extra.blameRaw || (S.extra.blameRaw = { analyst: 5, commander: 5, engineers: 5, company: 5, machine: 0 });
+      const calc = () => { const tot = Object.values(raw).reduce((a, b) => a + b, 0) || 1; const pc = {}; PARTIES.forEach(p => pc[p[0]] = raw[p[0]] / tot * 100); return pc; };
+      const draw = () => {
+        const pc = calc();
+        PARTIES.forEach(p => { root.querySelector('#blv-' + p[0]).textContent = Math.round(pc[p[0]]) + '%'; });
+        root.querySelector('#blbar').innerHTML = PARTIES.map(p => pc[p[0]] > 0 ? `<span style="width:${pc[p[0]]}%;background:${p[3]}" title="${p[1]}"></span>` : '').join('');
+        root.querySelector('#bllist').innerHTML = PARTIES.filter(p => pc[p[0]] > 0).sort((a, b) => pc[b[0]] - pc[a[0]]).map(p => `<div><i style="background:${p[3]}"></i>${p[1]} <b>${Math.round(pc[p[0]])}%</b></div>`).join('') || '<div>No blame assigned yet.</div>';
+      };
+      PARTIES.forEach(p => { const r = root.querySelector('#bl-' + p[0]); r.oninput = () => { raw[p[0]] = +r.value; draw(); }; });
+      const go = root.querySelector('#blgo');
+      go.onclick = () => {
+        if (!Object.values(raw).some(v => v > 0)) { root.querySelector('#blnote').textContent = 'Give at least one party some blame first.'; return; }
+        S.extra.blame = calc(); root.querySelector('#blnote').textContent = 'Split recorded. Read the analysis below, or adjust and lock in again.';
+        go.textContent = 'UPDATE MY SPLIT';
+        if (S.done.blame) api.refresh(); else api.done();
+      };
+      if (S.done.blame) { go.textContent = 'UPDATE MY SPLIT'; }
+      draw();
+    }
+  };
+
+  /* ======================= ACCURACY DIAL ======================= */
+  W.dial = {
+    render(S) {
+      const d = S.extra.dial || { v: 95, never: false };
+      return `<div class="device"><div class="screen"><div class="modebar"><span>AUTONOMOUS ENGAGEMENT · AUTHORIZATION THRESHOLD</span><span>HUMANS <b>89%</b></span></div>
+        <div class="dial"><div><div class="k">MINIMUM ACCURACY BEFORE THE MACHINE MAY DECIDE ALONE</div><div class="big" id="dv">${d.never ? 'NEVER' : d.v + '%'}</div>
+        <input type="range" id="dr" min="89" max="100" step="0.5" value="${d.v}" aria-label="Minimum accuracy" ${d.never ? 'disabled' : ''}><div class="lbl-r" style="color:var(--phos-dim)"><span>89% · as good as humans</span><span>100% · perfect</span></div>
+        <label class="toggle" style="color:#c9f7da"><input type="checkbox" id="dn" ${d.never ? 'checked' : ''}> No accuracy would ever be enough</label></div>
+        <div><div class="k">OUT OF 1,000 STRIKES, WRONG PERSON IDENTIFIED</div><div class="cmp"><div><span>Human reviewers</span><div class="cbar"><i style="width:100%;background:#ffc23d"></i></div><b>110</b></div><div><span>Machine at your threshold</span><div class="cbar"><i id="mb"></i></div><b id="mn"></b></div></div><p class="bl-note" id="dnote"></p><button class="sbtn" id="dgo">LOCK IN</button></div></div></div></div>`;
+    },
+    mount(root, S, api) {
+      const d = S.extra.dialDraft || (S.extra.dialDraft = Object.assign({ v: 95, never: false }, S.extra.dial || {}));
+      const r = root.querySelector('#dr'), n = root.querySelector('#dn');
+      const draw = () => {
+        root.querySelector('#dv').textContent = d.never ? 'NEVER' : d.v + '%';
+        const wrong = d.never ? 0 : Math.round((100 - d.v) * 10);
+        root.querySelector('#mb').style.cssText = `width:${d.never ? 0 : wrong / 110 * 100}%;background:#69f0a0`;
+        root.querySelector('#mn').textContent = d.never ? '—' : wrong;
+        root.querySelector('#dnote').textContent = d.never ? 'The machine never decides alone, however few mistakes it makes.' : `At ${d.v}%, the machine would make ${110 - wrong} fewer fatal mistakes per 1,000 strikes than humans before you would allow it.`;
+        r.disabled = d.never;
+      };
+      r.oninput = () => { d.v = +r.value; draw(); };
+      n.onchange = () => { d.never = n.checked; draw(); };
+      root.querySelector('#dgo').onclick = () => { S.extra.dial = { v: d.v, never: d.never }; if (S.done.dial) api.refresh(); else api.done(); };
+      draw();
+    }
+  };
+
   window.W = W;
 })();

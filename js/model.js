@@ -5,12 +5,12 @@
      w_new = w_old + k * (target - output) * input   ->   w += k * (x_chosen - sum_i p_i x_i) - k*lambda*w   */
 (function () {
   const FEATS = [
-    { k: 'out',    name: 'Outcomes',        q: 'How much good?',          long: 'Fewer deaths, more welfare: the consequences of the act.', col: '#1846d1' },
-    { k: 'hands',  name: 'Clean hands',     q: 'Did I do it?',            long: 'Not being the one who actively causes harm (doing vs. allowing).', col: '#0f8a4f' },
-    { k: 'means',  name: 'Not a means',     q: 'Am I using someone?',     long: 'Never using a person merely as a tool (intention / double effect).', col: '#7a3fd1' },
-    { k: 'fair',   name: 'Fairness',        q: 'Who gets what?',          long: 'Equal treatment and a fair share of benefits and burdens.', col: '#c25e00' },
-    { k: 'rights', name: 'Rights & consent',q: 'What is owed?',           long: 'Privacy, consent, liberty: what we owe each person regardless of totals.', col: '#a3001f' },
-    { k: 'auto',   name: 'Human authority', q: 'Who decides?',            long: 'Keeping humans as the authors of decisions: control, explanation, autonomy.', col: '#121316' }
+    { k: 'out',    name: 'Outcomes',        q: 'How much good?',          long: 'Fewer deaths, more welfare: the consequences of the act.', col: '#6f9bff' },
+    { k: 'hands',  name: 'Clean hands',     q: 'Did I do it?',            long: 'Not being the one who actively causes harm (doing vs. allowing).', col: '#5fc97d' },
+    { k: 'means',  name: 'Not a means',     q: 'Am I using someone?',     long: 'Never using a person merely as a tool (intention / double effect).', col: '#b08cff' },
+    { k: 'fair',   name: 'Fairness',        q: 'Who gets what?',          long: 'Equal treatment and a fair share of benefits and burdens.', col: '#e6953a' },
+    { k: 'rights', name: 'Rights & consent',q: 'What is owed?',           long: 'Privacy, consent, liberty: what we owe each person regardless of totals.', col: '#ff6b86' },
+    { k: 'auto',   name: 'Human authority', q: 'Who decides?',            long: 'Keeping humans as the authors of decisions: control, explanation, autonomy.', col: '#ece6d2' }
   ];
   const vec = f => FEATS.map(x => (f && f[x.k]) || 0);
   const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);

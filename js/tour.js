@@ -8,7 +8,7 @@
   const TOURS = {
     main: [
       { title: 'Welcome to the AI Morality Test', text: 'This is a short game about hard choices. You will be put in situations where AI makes life-and-death or life-changing decisions, and asked what <b>you</b> would do.<br><br>This 30-second tour shows you how everything works. You can replay it anytime from <b>How it works</b> at the top.' },
-      { sel: '.hero .row', title: 'Start here', text: '<b>Begin the test</b> goes through all 10 chapters in order (about 25 minutes). <b>Choose a chapter</b> lets you jump straight to one topic.' },
+      { sel: '.hero .row', title: 'Start here', text: '<b>Begin the test</b> goes through all 5 chapters in order (about 15 minutes). <b>Choose a chapter</b> lets you jump straight to one topic.' },
       { sel: '#tourSteps', title: 'Every screen works the same way', text: '<b>1. Read</b> a short situation. <b>2. Choose</b> what you would do. <b>3. See</b> what philosophers say about your choice, and what happened in real life.<br><br>There are <b>no right or wrong answers</b>. Choose what you honestly think.' },
       { sel: '#strip', title: 'Your punch card', text: 'Each little slot is one decision in the test. It fills in black when you answer. The outlined slot is where you are now.' },
       { sel: '#nbBtn', title: 'The machine is watching', text: 'A tiny learning program studies your answers and works out what you value: saving lives, fairness, privacy, keeping humans in charge. Click here anytime to see what it has learned. At the end, it tries to <b>predict</b> your choices.' },
@@ -82,6 +82,7 @@
   let pend;
   const TOUR = {
     active: false, start, seen: k => !!seen[k],
+    stop() { clearTimeout(pend); if (!TOUR.active) return; ui.classList.remove('on'); document.body.classList.remove('touring'); TOUR.active = false; onEnd = null; },
     afterRender(sc, answered) {
       clearTimeout(pend);
       pend = setTimeout(() => {
