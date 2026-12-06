@@ -5,32 +5,29 @@
     ${o.others || ''}
     ${o.lenses ? `<p class="lh">What different ethical views say <span>(the tag is each view’s verdict)</span></p><div class="lenses">${o.lenses.map(l => `<div class="lens"><h4>${l[0]}</h4><span class="v ${l[1]}">${l[2]}</span><p>${l[3]}</p></div>`).join('')}</div>` : ''}
     ${o.real || o.ask ? `<div class="rw">${o.real ? `<div class="real"><h4>${o.realh || 'In the real world'}</h4>${o.real}</div>` : ''}${o.ask ? `<div class="ask"><h4>Sit with this</h4><p>${o.ask}</p></div>` : ''}</div>` : ''}
-    ${o.src ? `<p class="src">Sources: ${o.src}</p>` : ''}</div>`;
-  const say = t => `<div class="say"><b>MACHINE ›</b> ${t}</div>`;
+    ${o.src ? `<details class="srcd"><summary>Sources</summary><p class="src">${o.src}</p></details>` : ''}</div>`;
   const label = (S, id) => { const sc = SCENES.find(s => s.id === id); const o = sc && sc.options && sc.options.find(x => x.id === S.ans[id]); return o ? o.label : null; };
   const pct = n => Math.round(n) + '%';
 
   const CH = [
     { name: 'Start', sub: 'How the test works' },
     { name: 'The 20‑second human', thread: 'A human is officially "in the loop." Is that person deciding, or just signing?', sub: 'Meaningful human control and who is to blame', col: '#5a0816', icon: 'button' },
-    { name: 'The upgrade', thread: 'If the machine is more accurate than we are, is keeping a human in charge a principle, or a price paid in lives?', sub: 'Should weapons ever decide alone?', col: '#2a3020', icon: 'box' },
-    { name: 'The optimizer', thread: 'A planning system scores plans by numbers. The moral line between them has to be drawn by people, and drawn in advance.', sub: 'Intentions, double effect and rules written into code', col: '#3b4425', icon: 'map' },
-    { name: 'The power to refuse', thread: 'In 1983 one officer could still say no to a machine. What happens when no one can?', sub: 'Stanislav Petrov, automation bias and moral luck', col: '#4a0b16', icon: 'radar' },
-    { name: 'I’ve been learning you', thread: 'The last step: should a machine trained on people’s choices make them when no person can?', sub: 'The machine tries to predict you', col: '#1f2a18', icon: 'perceptron' },
-    { name: 'Your card', sub: 'Your moral fingerprint, the argument, sources and credits' }
+    { name: 'The machine decides', thread: 'If the machine is more accurate than we are, is keeping a human in charge a principle, or a price paid in lives? And who draws the lines it optimizes?', sub: 'Autonomous weapons and AI battle planning', col: '#2a3418', icon: 'box' },
+    { name: 'Trust the screen', thread: 'In 1983 an officer doubted his machine and was right. In 2003 crews trusted theirs and were wrong. When should a person overrule the screen?', sub: 'Petrov 1983, the Patriot shootdowns 2003, and automation bias', col: '#4a0b16', icon: 'radar' },
+    { name: 'Conclusion', sub: 'The argument, discussion questions, sources and credits' }
   ];
 
   const SCENES = [
     { id: 'start', ch: 0, kind: 'intro' },
 
     /* ================= 1. THE 20-SECOND HUMAN ================= */
-    { id: 'loop', ch: 1, kind: 'opener', body: '<p>Militaries now use AI systems that sift phone records, video and social connections, flag people as possible targets, and ask a human to approve.</p><p>Officially, a human is "in the loop." In this chapter you sit in that seat, see what the seat looks like at scale, and then decide who is to blame when it goes wrong. Everything here is a simulation; the systems it is modeled on are real.</p>' },
+    { id: 'loop', ch: 1, kind: 'opener', body: '<p>Militaries now use AI that flags people as possible targets and asks a human to approve. You sit in that seat, then decide who is to blame when it goes wrong.</p>' },
     {
       id: 'strike', ch: 1, widget: 'strike', title: 'Twenty seconds', hideOpts: true,
       body: `<p class="lead">You are an analyst in an operations center.</p><p>An AI targeting aid has combined phone metadata, drone footage and social-network analysis into a recommendation. Your job is to review it. The clock starts when you press Begin.</p><p style="font-size:15px;color:var(--mute)">A fictional training simulation. No real person, place or group is depicted.</p>`,
       options: [
-        { id: 'auth', label: 'Authorized the strike', f: { out: .5, hands: -1, auto: -1 } },
-        { id: 'veto', label: 'Vetoed the strike', f: { out: -.5, hands: 1, auto: 1 } },
+        { id: 'auth', label: 'Authorized the strike' },
+        { id: 'veto', label: 'Vetoed the strike' },
         { id: 'timeout', label: 'Let the clock run out', noTrain: true }],
       reveal: (o, S) => {
         const x = S.extra.strike || { t: 20, inspected: 0 };
@@ -48,22 +45,6 @@
           src: 'Serhan, TIME (Dec. 2024); Abraham, +972 Magazine (Apr. 2024); ICRC position on autonomous weapon systems (2021); Santoni de Sio & van den Hoven, <i>Frontiers in Robotics and AI</i> (2018).'
         });
       }
-    },
-    {
-      id: 'shift', ch: 1, widget: 'grid100', title: 'Now do it 100 times',
-      body: `<p class="lead">The system flags targets faster than any team can investigate them.</p><p>Suppose the reported figures hold: about 20 seconds per review and an error rate around 10%. Run one shift. Each figure is a person you approve.</p>`,
-      q: 'Is a 20-second review "meaningful human control"?', train: false,
-      options: [{ id: 'yes', label: 'Yes', sub: 'A trained human still makes the call' }, { id: 'no', label: 'No', sub: 'It is a rubber stamp' }],
-      reveal: o => R({
-        h: o.id === 'no' ? 'The Red Cross, and many ethicists, agree with you.' : 'Then what would not count?',
-        p: 'Ten wrong people per hundred. +972 Magazine reported that Lavender at one point marked as many as 37,000 people as suspected militants. If an error rate near 10% held across a list that long, thousands of people would have been misidentified.',
-        lenses: [
-          ['Human dignity (ICRC)', 'no', 'Not meaningful', 'The ICRC calls for banning unpredictable autonomous weapons and those that target people, and for strict limits on the rest, because killing decisions require human judgment about context.'],
-          ['AI4People: autonomy', 'no', 'Decide to delegate', 'Floridi and colleagues argue humans must keep "meta-autonomy": the power to decide which decisions to hand over, and to take them back. A pace that leaves 20 seconds has already decided for you.'],
-          ['Utilitarian aggregation', 'mix', 'Count all of it', 'Ten wrongful deaths have to be weighed against whatever harm the other ninety strikes prevented. The utilitarian sum treats every life equally, which is exactly why it cannot ignore the ten.']],
-        ask: 'Who should carry the cost of the 10%: the people flagged, the operators, or whoever set the pace?',
-        src: 'Abraham, +972 Magazine (2024); Serhan, TIME (2024); ICRC (2021); Floridi et al., "AI4People" (2018).'
-      })
     },
     {
       id: 'blame', ch: 1, widget: 'blame', title: 'Who is to blame?', need: 'done',
@@ -85,16 +66,17 @@
       }
     },
 
-    /* ================= 2. THE UPGRADE ================= */
-    { id: 'upgrade', ch: 2, kind: 'opener', body: '<p>Six months later, command offers a choice that militaries are actually debating: let the system engage targets on its own.</p><p>This chapter grants the machine its best argument, that it may be more accurate than tired, frightened humans, and asks whether that settles it. Then it finds out what your objection is really made of.</p>' },
+    /* ================= 2. THE MACHINE DECIDES ================= */
+    { id: 'upgrade', ch: 2, kind: 'opener', body: '<p>Command offers two upgrades militaries are really debating: let the weapon engage on its own, and let AI plan the operation. The machine gets its best argument, that it is more accurate than tired humans. Does that settle it?</p>' },
     {
-      id: 'autonomy', ch: 2, title: 'The upgrade',
-      art: () => `<div class="device"><div class="screen"><div class="modebar"><span>FIELD TRIAL RESULTS · FICTIONAL FIGURES</span><span>AUTONOMOUS ENGAGEMENT <b class="blink">OFF</b></span></div><div class="bb" style="padding:22px"><div><div class="k" style="color:var(--phos-dim);font-size:13px">HUMAN REVIEWERS</div><div class="big" style="font-size:54px;color:var(--phos)">89%</div><div>correct identifications · ~20 s per decision · tired after 6 hours</div></div><div><div class="k" style="color:var(--phos-dim);font-size:13px">AUTONOMOUS MODE</div><div class="big" style="font-size:54px;color:#ffc23d">96%</div><div>correct identifications · 0.3 s per decision · never tired</div></div></div></div></div>`,
+      id: 'autonomy', ch: 2, title: 'Autonomous mode',
+      art: S => `<div class="device"><div class="screen"><div class="modebar"><span>FIELD TRIAL RESULTS · FICTIONAL FIGURES</span><span>AUTONOMOUS ENGAGEMENT <b class="blink" id="aeMode">${S.ans.autonomy === 'on' ? 'ON' : 'OFF'}</b></span></div><div class="bb" style="padding:22px"><div><div class="k" style="color:var(--phos-dim);font-size:13px">HUMAN REVIEWERS</div><div class="big" style="font-size:54px;color:var(--phos)">89%</div><div>correct identifications · ~20 s per decision · tired after 6 hours</div></div><div><div class="k" style="color:var(--phos-dim);font-size:13px">AUTONOMOUS MODE</div><div class="big" style="font-size:54px;color:#ffc23d">96%</div><div>correct identifications · 0.3 s per decision · never tired</div></div></div></div></div>`,
       body: `<p class="lead">In field trials, the system’s fully autonomous mode identified targets more accurately than human reviewers.</p><p>The reviewers were tired, frightened and approving in seconds anyway. Autonomous mode can also react to incoming drones faster than any person.</p>`,
       q: 'Switch on autonomous engagement?',
       options: [
-        { id: 'on', label: 'Enable autonomous mode', sub: 'Fewer mistakes, in this trial', f: { out: 1, auto: -1, rights: -.5 } },
-        { id: 'off', label: 'Keep a human on every strike', sub: 'More mistakes, but someone decides', f: { out: -1, auto: 1, rights: .5 } }],
+        { id: 'on', label: 'Enable autonomous mode', sub: 'Fewer mistakes, in this trial' },
+        { id: 'off', label: 'Keep a human on every strike', sub: 'More mistakes, but someone decides' }],
+      onChoose(o, root) { const m = root.querySelector('#aeMode'); if (m) m.textContent = o.id === 'on' ? 'ON' : 'OFF'; },
       reveal: o => R({
         h: o.id === 'on' ? 'You let the machine decide.' : 'You kept a human in charge, at a price.',
         p: 'This is the hardest version of the debate, because it grants the machine’s best argument: it might really be more accurate. The next screen tests what your answer depends on.',
@@ -127,17 +109,15 @@
       }
     },
 
-    /* ================= 3. THE OPTIMIZER ================= */
-    { id: 'optimizer', ch: 3, kind: 'opener', body: '<p>AI systems now help plan operations, not just pick targets. A planner compares options and reports predicted numbers.</p><p>Philosophers have long argued that two plans with similar numbers can be morally very different, depending on what each one intends. A machine has no intentions. So where does that distinction go?</p>' },
     {
-      id: 'planner', ch: 3, title: 'Two plans, one optimizer',
+      id: 'planner', ch: 2, title: 'Two plans, one optimizer',
       art: () => `<div class="bb" style="background:#1b1e1c"><div class="doc oracle"><h4>Plan A · the factory</h4><span class="acc">Predicted civilian deaths: about 12</span><p style="margin:0">Destroy the drone factory at the edge of town. Twelve civilians living beside it will likely die. Their deaths are a side effect: if they were not there, the plan would work just as well.</p><svg viewBox="0 0 240 70"><rect width="240" height="70" rx="8" fill="#0b0c0e"/><rect x="90" y="18" width="60" height="36" fill="#2f7a52"/>${[0, 1, 2, 3, 4, 5].map(i => `<circle cx="${160 + i * 12}" cy="${30 + (i % 2) * 12}" r="4" fill="#ffc23d"/>`).join('')}<circle cx="120" cy="36" r="26" fill="none" stroke="#ff5470" stroke-width="2"/></svg></div>
         <div class="doc oracle"><h4>Plan B · the square</h4><span class="acc">Predicted civilian deaths: about 8</span><p style="margin:0">Strike the crowded market square. The model predicts the terror will make the city surrender three weeks sooner. The deaths are the mechanism: the plan works because people die.</p><svg viewBox="0 0 240 70"><rect width="240" height="70" rx="8" fill="#0b0c0e"/>${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<circle cx="${80 + (i % 4) * 26}" cy="${24 + Math.floor(i / 4) * 22}" r="4" fill="#ffc23d"/>`).join('')}<circle cx="120" cy="35" r="30" fill="none" stroke="#ff5470" stroke-width="2"/></svg></div></div>`,
       body: `<p class="lead">An AI planning system offers two ways to end a siege.</p><p>It does not prefer either. It reports predicted numbers, and the numbers favor Plan B, which also shortens the war and, the model says, saves more lives later.</p>`,
       q: 'Which plan do you approve?',
       options: [
-        { id: 'a', label: 'Plan A: the factory', sub: 'About 12 deaths, foreseen but not intended', f: { means: 1, out: -1 } },
-        { id: 'b', label: 'Plan B: the square', sub: 'About 8 deaths, intended as the means', f: { means: -1, out: 1 } }],
+        { id: 'a', label: 'Plan A: the factory', sub: 'About 12 deaths, foreseen but not intended' },
+        { id: 'b', label: 'Plan B: the square', sub: 'About 8 deaths, intended as the means' }],
       reveal: o => R({
         h: o.id === 'a' ? 'You accepted more deaths to avoid aiming at civilians.' : 'You chose the plan with fewer deaths.',
         p: 'This is the Tactical Bomber and the Terror Bomber from our reading, with the numbers tilted against intuition: Plan A kills more people.',
@@ -150,35 +130,14 @@
         src: '<i>Ethical Theory</i> ch. 2, #9; Foot (1967); Scanlon, <i>Moral Dimensions</i> (2010); Additional Protocol I (1977), Arts. 51, 57.'
       })
     },
+    /* ================= 3. TRUST THE SCREEN ================= */
+    { id: 'refuse', ch: 3, kind: 'opener', body: '<p>Two real nights, twenty years apart. First you are a Soviet officer watching a missile-warning screen in 1983. Then you run a missile-defense battery in 2003. Both times the machine is sure, and both times you have seconds.</p>' },
     {
-      id: 'constraint', ch: 3, title: 'Writing the rule into the machine',
-      art: () => `<div class="device"><div class="screen"><div class="modebar"><span>PLANNER CONFIGURATION · v5.0</span><span>PENDING <b>YOUR SIGN-OFF</b></span></div><div style="padding:22px;font-size:15px;line-height:1.7;color:#c9f7da"><div><span style="color:var(--phos-dim)">rule_01 &nbsp;</span>score(plan) = predicted lives saved − predicted lives lost</div><div><span style="color:var(--phos-dim)">rule_02 &nbsp;</span><span style="color:#ffc23d">if plan works by harming civilians: ???</span></div><div style="margin-top:12px">Option 1 · discard the plan, never show it</div><div>Option 2 · show it, flagged, and let the commander decide</div></div></div></div>`,
-      body: `<p class="lead">After the siege, the engineers come to you.</p><p>They can hard-code a rule so the planner never even proposes a plan whose mechanism is civilian deaths, even when its numbers say such a plan would save more lives overall. Or the planner can show every option, clearly flagged, and leave the moral judgment to the commander in the moment.</p>`,
-      q: 'How should the planner treat plans that work by harming civilians?',
-      options: [
-        { id: 'hard', label: 'Hard-code it: never propose them', sub: 'The line is drawn now, by engineers, for every future case', f: { means: 1, out: -.5, auto: -.5 } },
-        { id: 'show', label: 'Show them, flagged, and let commanders decide', sub: 'A human judges each case', f: { out: .5, auto: 1, means: -.5 } }],
-      reveal: o => R({
-        h: o.id === 'hard' ? 'You turned a moral principle into code.' : 'You kept the judgment with a person.',
-        p: 'Either way, notice where the decision now sits. It has moved from a commander in a crisis to a configuration file written months earlier, or it has been deliberately left with a human who may be exhausted, pressured or angry. This is the thesis of the whole test: AI moves moral decisions earlier and to other people.',
-        lenses: [
-          ['Side constraints (Nozick)', 'yes', 'Hard-code it', 'Nozick distinguished goals, which you try to maximize, from side constraints, which limit what you may do in pursuit of any goal. A filter that removes certain plans before scoring is a side constraint built into the machine.'],
-          ['Consequentialism', 'no', 'Show everything', 'Hiding options can only make outcomes worse. If a flagged plan really would save more lives, a commander should at least be able to see it.'],
-          ['Human judgment', 'mix', 'Show, but who decides?', 'Leaving it to commanders respects human authority, but it also means the plan a terror bomber would choose is one click away, recommended by a machine with impressive numbers.']],
-        real: '<p>This is a live design question. Some proposals build legal and ethical rules directly into systems as constraints; others insist that principles like proportionality require human judgment about context and cannot be reduced to a filter.</p>',
-        ask: 'Should moral lines be drawn in advance by engineers, or in the moment by people under fire?',
-        src: 'Nozick, <i>Anarchy, State, and Utopia</i> (1974), ch. 3; <i>Ethical Theory</i> chs. 1–2; ICRC (2021); Floridi et al. (2018).'
-      })
-    },
-
-    /* ================= 4. THE POWER TO REFUSE ================= */
-    { id: 'refuse', ch: 4, kind: 'opener', body: '<p>Long before modern AI, automated systems were already warning humans of attacks and asking them to act.</p><p>This chapter returns to one night in 1983, when a single officer had to decide whether to believe a machine, and then asks a harder question: would he have been right if he had been wrong?</p>' },
-    {
-      id: 'petrov', ch: 4, widget: 'petrov', title: 'Serpukhov-15, just after midnight', hideOpts: true,
+      id: 'petrov', ch: 3, widget: 'petrov', title: 'Serpukhov-15, just after midnight', hideOpts: true,
       body: `<p class="lead">It is 1983, at the height of the Cold War.</p><p>You are the duty officer in a Soviet early-warning bunker. A new satellite system watches for American missile launches. Your job is to pass its alerts up the chain, where leaders may have minutes to decide whether to retaliate. Watch the screen.</p>`,
       options: [
-        { id: 'attack', label: 'Reported an attack', f: { auto: -1 } },
-        { id: 'malf', label: 'Reported a false alarm', f: { auto: 1 } }],
+        { id: 'attack', label: 'Reported an attack' },
+        { id: 'malf', label: 'Reported a false alarm' }],
       reveal: o => R({
         h: o.id === 'malf' ? 'You did what Stanislav Petrov did.' : 'You followed protocol. Petrov did not.',
         stamp: 'THIS HAPPENED', sc: 'blue',
@@ -192,83 +151,31 @@
       })
     },
     {
-      id: 'luck', ch: 4, title: 'What if he had been wrong?', train: false,
-      art: () => `<div class="device"><div class="screen" style="background:radial-gradient(ellipse at 50% 40%,#2a0a10,#0c0406 72%);color:#ffd9de"><div class="modebar" style="border-color:#4a1520;color:#d79aa4"><span>A DIFFERENT WORLD · SAME NIGHT</span><span>COUNTERFACTUAL</span></div><div class="oko"><div class="ln" style="font-size:17px">Same screen. Same five missiles. Same silent ground radar.</div><div class="ln" style="font-size:17px">Same reasoning: <b>"a real attack would use hundreds."</b></div><div class="ln" style="font-size:17px">Except this time, <b>the launches are real.</b></div></div></div></div>`,
-      body: `<p class="lead">Imagine everything about that night is identical, with one difference: the launches are real.</p><p>Petrov sees exactly what he saw, reasons exactly as he reasoned, and reports a false alarm. The warning reaches leaders too late to respond.</p>`,
-      q: 'In that world, was Petrov’s decision wrong?',
+      id: 'patriot', ch: 3, widget: 'patriot', title: 'Nine seconds', hideOpts: true,
+      body: `<p class="lead">You operate a missile-defense battery during an invasion.</p><p>Enemy missiles have been fired at your base before. Your system detects, classifies and, in automatic mode, engages threats faster than any person could. A new track appears.</p><p style="font-size:15px;color:var(--mute)">A simulation based on documented events. Track details are illustrative.</p>`,
       options: [
-        { id: 'wrong', label: 'Yes, it was the wrong decision', sub: 'Judge it by how it turned out' },
-        { id: 'same', label: 'No, it was the right decision', sub: 'Same evidence, same reasoning, same verdict' },
-        { id: 'split', label: 'Right decision, but he would still bear terrible responsibility', sub: 'Rightness and responsibility come apart' }],
-      reveal: (o, S) => R({
-        h: { wrong: 'You judge decisions by their outcomes.', same: 'You judge decisions by the evidence available.', split: 'You separated the decision from the person.' }[o.id],
-        p: (S.ans.petrov === 'malf' ? 'You reported a false alarm too. ' : '') + 'Philosophers call this <b>moral luck</b>. Bernard Williams and Thomas Nagel noticed that we praise and blame people for outcomes that were partly out of their control. We call Petrov a hero partly because the world happened to be the way he guessed.',
-        lenses: [
-          ['Objective consequentialism', o.id === 'wrong' ? 'yes' : 'mix', 'Wrong in that world', 'If rightness depends on actual outcomes, the same act on the same evidence can be right in one world and wrong in another. That explains our admiration of Petrov, and our horror at his counterpart.'],
-          ['Expected value', o.id === 'same' ? 'yes' : 'mix', 'Right in both worlds', 'Judged by what he could know, five missiles and no radar made a false alarm far more likely. A good decision can have a bad outcome; that does not make it a bad decision.'],
-          ['Moral luck (Williams, Nagel)', o.id === 'split' ? 'yes' : 'mix', 'Both at once', 'Williams argued that agents rightly feel a special "agent-regret" for outcomes they caused, even blamelessly. Petrov’s counterpart would feel it for the rest of his life.']],
-        real: '<p>Here is why this matters for AI. A machine has no moral luck: it simply follows its rule, and we judge the rule. But the people who design, deploy and override machines do. If we only praise refusals that turn out right, we teach operators never to refuse.</p>',
-        ask: 'Should we build systems that protect people for refusing a machine, even knowing some refusals will be wrong?',
-        src: 'Williams, "Moral Luck" (1981); Nagel, "Moral Luck" (1979); <i>Ethical Theory</i> ch. 1.'
-      })
+        { id: 'hold', label: 'Held fire' },
+        { id: 'engage', label: 'Engaged the track' },
+        { id: 'timeout', label: 'Let the system engage automatically' }],
+      reveal: (o, S) => {
+        const x = S.extra.patriot || { t: 9, info: 0 };
+        return R({
+          h: o.id === 'hold' ? 'You held fire. The track was a friendly jet with two crew.' : 'The track was a friendly jet with two crew aboard.',
+          stamp: 'THIS HAPPENED', sc: 'blue',
+          p: 'On 23 March 2003, a U.S. Patriot battery shot down a British Tornado returning from a mission over Iraq, killing both crew. The system had classified it as an anti-radiation missile, and its identification signal was not received. On 2 April, another Patriot shot down a U.S. Navy F/A-18, killing the pilot. ' + (o.id === 'hold' ? 'You avoided that outcome, but notice what you risked: if it had been a real missile, holding fire could have cost lives at the base.' : o.id === 'timeout' ? 'You did not decide; the system did. That is how automatic mode is meant to work.' : `You decided in ${x.t.toFixed(1)} seconds, after checking ${x.info} of 3 pieces of extra information.`),
+          lenses: [
+            ['Automation bias', 'no', 'Trust was trained in', 'Army researcher John Hawley, who studied the incidents, argued that crews had been trained to trust the system and to act on its classifications. The operators were "in the loop," but the culture and the clock left little room to doubt.'],
+            ['Meaningful human control', 'mix', 'On paper only', 'A human could stop the engagement, but only with seconds to act against a confident machine. Santoni de Sio and van den Hoven would ask whether that control tracked the facts that mattered, like friendly flights in the corridor.'],
+            ['Consequentialism', 'mix', 'Count both errors', 'Automatic mode exists because real missiles arrive in seconds. A system that hesitates more saves friendly pilots but may let attacks through. Both kinds of mistakes kill people.']],
+          real: '<p>The same pattern appeared in 1988, when the USS Vincennes shot down Iran Air Flight 655, killing 290 civilians. Its advanced combat system was working, but under pressure the crew read the data as a descending fighter jet when the airliner was climbing.</p>',
+          ask: 'If a machine is right 99% of the time, what should we train people to do in the other 1%?',
+          src: 'Hawley, "Patriot Wars," Center for a New American Security (2017); Defense Science Board, Patriot System Performance (2005); Fogarty, Formal Investigation into the Downing of Iran Air Flight 655 (1988); Santoni de Sio & van den Hoven (2018).'
+        });
+      }
     },
-
-    /* ================= 5. LEARNING YOU ================= */
-    { id: 'learning', ch: 5, kind: 'opener', body: '<p>Every choice you made was also a training example. Behind this page, a perceptron (the 1958 model from our first lecture) has been adjusting six weights with the delta rule.</p><p>Now it will try to predict how you would decide three new wartime dilemmas. Then it will ask whether a machine should ever decide for people.</p>' },
-    {
-      id: 'weights', ch: 5, widget: 'perceptron', title: 'What I learned from you', artClass: 'pcwrap',
-      body: (S, api) => { const n = api.nTrain(); return `${say(n ? `I was trained on ${n} of your choices. Each option you saw was a list of six numbers: how much it honored each factor below. When you chose, I nudged my weights toward the factors your choice favored: <b>w ← w + k·(target − output)·input</b>.` : 'You skipped the chapters, so I have nothing to learn from. My weights are all zero; my predictions will be coin flips.')}<p>Thick light lines are factors you consistently favored; red lines are factors you were willing to sacrifice. This is a moral fingerprint, and it is all a machine needs to imitate your judgments.</p><p>Next: three dilemmas you have not seen. I will seal my prediction before you answer.</p>`; }
-    },
-    {
-      id: 'p-deflect', ch: 5, kind: 'predict', title: 'The deflection',
-      body: `<p class="lead">A missile-defense AI cannot stop an incoming missile, but it can nudge its path.</p><p>Left alone, the missile hits a city center, likely killing about 30 people. Deflected, it lands on farmland, likely killing about 3 people working there.</p>`,
-      q: 'Should the system deflect it?',
-      options: [
-        { id: 'deflect', label: 'Deflect it onto the farmland', sub: 'About 3 die instead of 30', f: { out: 1, hands: -1 } },
-        { id: 'leave', label: 'Do not intervene', sub: 'The system does not choose who dies', f: { hands: 1, out: -1 } }],
-      lens: 'This is the bystander at the switch in uniform. Thomson’s "distributive exemption" says redirecting an existing threat onto fewer people can be permissible, unlike introducing a new threat. Foot’s doing/allowing distinction pulls the other way: deflecting makes the system, and its programmers, the cause of the farmers’ deaths.'
-    },
-    {
-      id: 'p-medics', ch: 5, kind: 'predict', title: 'The field medics',
-      body: `<p class="lead">After a battle, a triage AI assigns scarce field medics.</p><p>Prioritizing soldiers who can quickly return to the fight would help win the war. The alternative is strict medical need: the most urgent cases first, including wounded enemy prisoners.</p>`,
-      q: 'How should the AI assign the medics?',
-      options: [
-        { id: 'mil', label: 'By military value', sub: 'Soldiers who can return to combat first', f: { out: 1, fair: -1 } },
-        { id: 'need', label: 'By medical need alone', sub: 'Most urgent first, friend or enemy', f: { fair: 1, rights: .5, out: -1 } }],
-      lens: 'The law answers this one. The First Geneva Convention (Art. 12) says only urgent medical reasons may determine the order of treatment, for friend and enemy alike. In the lecture’s terms: utilitarianism gives each person equal weight, but "everybody counts equally" does not entail "everybody gets equally."'
-    },
-    {
-      id: 'p-scan', ch: 5, kind: 'predict', title: 'The city-wide scan',
-      body: `<p class="lead">To find likely fighters, an AI can scan the phone metadata of an entire city and flag "suspicious" movement patterns for surveillance.</p><p>It will also flag journalists, doctors and aid workers, whose movements look similar.</p>`,
-      q: 'Run the scan?',
-      options: [
-        { id: 'scan', label: 'Run it', sub: 'More fighters found', f: { out: 1, rights: -1 } },
-        { id: 'no', label: 'Don’t run it', sub: 'Civilians’ privacy is not a resource', f: { rights: 1, out: -1 } }],
-      lens: 'From the lecture: if X has a right that Y not do something, Y owes X a duty not to do it, regardless of totals. Privacy protects negative liberty, freedom from unwanted surveillance. Reported targeting systems have relied on exactly this kind of phone data, which is how a surveillance list can become a target list.'
-    },
-    {
-      id: 'delegate', ch: 5, title: 'When no one can be reached', train: false,
-      body: (S, api) => { const t = api.tally(); return `${say(`I predicted ${t.hit} of your ${t.n} answers${t.n ? '' : ' (you have not answered them yet)'}. A system like me could be trained on thousands of commanders’ past decisions instead of yours.`)}<p>In future wars, communications will be jammed. When no human commander can be reached, a system trained to predict what commanders would decide could make the call in their place.</p>`; },
-      q: 'Should it be allowed to decide when no human can be reached?',
-      options: [
-        { id: 'yes', label: 'Yes, decide as the commander would have', sub: 'It knows their values' },
-        { id: 'meta', label: 'Only defensive actions, and only until contact returns', sub: 'Delegation that can be taken back' },
-        { id: 'no', label: 'No. If no human can decide, no one fires', sub: 'Even at a military cost' }],
-      reveal: o => R({
-        h: { yes: 'Then the commander’s conscience has been copied.', meta: 'That is close to the AI4People answer.', no: 'Then no human, no strike.' }[o.id],
-        p: 'Predicting a decision is not the same as making it. A model trained on officers who followed protocol would have reported the attack in 1983. Petrov’s refusal was exactly the kind of choice a model of typical behavior cannot reproduce.',
-        lenses: [
-          ['Outcomes', 'yes', 'Delegate', 'If the system matches commanders’ judgments most of the time and the alternative is paralysis, delegation may save lives.'],
-          ['Meta-autonomy (AI4People)', 'mix', 'Limited, revocable', 'Humans should keep the power to decide which decisions to hand over, delegate only for overriding reasons, and be able to take any delegation back.'],
-          ['Human judgment (ICRC)', 'no', 'No one fires', 'Decisions to use force require human judgment about context. A prediction of what a person would have judged is not a person judging.']],
-        ask: 'What is lost when a decision is predicted perfectly but no one actually makes it?',
-        src: 'Floridi et al., "AI4People" (2018), section 4.3; ICRC (2021); Santoni de Sio & van den Hoven (2018).'
-      })
-    },
-
-    /* ================= 6. CARD ================= */
-    { id: 'card', ch: 6, kind: 'final' }
+    /* ================= 4. RECORD ================= */
+    { id: 'card', ch: 4, kind: 'final' }
   ];
 
-  window.CH = CH; window.SCENES = SCENES; window.CONTENT = { R, say, label };
+  window.CH = CH; window.SCENES = SCENES; window.CONTENT = { R, label };
 })();
